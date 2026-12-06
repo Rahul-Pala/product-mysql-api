@@ -104,6 +104,26 @@ if (
   }
 };
 
+const getProductById = async (req, res) => {
+    const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid product ID"
+        });
+    }
+
+    const product = await productModel.getProductById(id);
+
+    if (!product) {
+        return res.status(404).json({
+            message: "Product not found"
+        });
+    }
+
+    res.status(200).json(product);
+};
+
 const addProduct = async (req, res) => {
   try {
 const { name, price, stock } = req.body;
@@ -207,5 +227,4 @@ const removeProduct = async (req, res) => {
 
 
 module.exports = {
-  getProducts, addProduct, editProduct, removeProduct
-};
+  getProducts, addProduct, editProduct, removeProduct, getProductById};

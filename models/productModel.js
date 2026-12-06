@@ -60,6 +60,15 @@ const getAllProducts = async (
   return rows;
 };
 
+//getProductById
+const getProductById = async (id) => {
+    const [rows] = await db.execute(
+        "SELECT * FROM products WHERE id = ?",
+        [id]
+    );
+
+    return rows[0];
+};
 //POST - createProduct
 const createProduct = async (name, price, stock) => {
   const [result] = await db.execute(
@@ -90,4 +99,4 @@ const deleteProduct = async (id) => {
   return result.affectedRows;
 };
 
-module.exports = { getAllProducts, createProduct, updateProduct,deleteProduct};
+module.exports = { getAllProducts, createProduct, updateProduct,deleteProduct, getProductById};

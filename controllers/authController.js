@@ -17,20 +17,18 @@ const register = async (req, res) => {
       Buffer.byteLength(password, "utf8") > 72
     ) {
       return res.status(400).json({
-        message: "Enter a valid email and a password of 8–72 bytes"
+        message: "Enter a valid email and a password of 8–72 bytes",
       });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
 
     // 3. Check whether the email already exists
-    const existingUser = await userModel.findUserByEmail(
-      normalizedEmail
-    );
+    const existingUser = await userModel.findUserByEmail(normalizedEmail);
 
     if (existingUser) {
       return res.status(409).json({
-        message: "Email already registered"
+        message: "Email already registered",
       });
     }
 
@@ -38,33 +36,28 @@ const register = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 12);
 
     // 5. Save the user in MySQL
-    const userId = await userModel.createUser(
-      normalizedEmail,
-      passwordHash
-    );
+    const userId = await userModel.createUser(normalizedEmail, passwordHash);
 
     // 6. Send a success response
     return res.status(201).json({
       message: "User registered successfully",
-      id: userId
+      id: userId,
     });
-
   } catch (error) {
     console.error("Registration error:", error);
 
     // Duplicate email can also happen during simultaneous requests
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
-        message: "Email already registered"
+        message: "Email already registered",
       });
     }
 
     return res.status(500).json({
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 };
-
 
 const login = async (req, res) => {
   try {
@@ -78,14 +71,12 @@ const login = async (req, res) => {
       typeof password !== "string"
     ) {
       return res.status(400).json({
-        message: "Valid email and password are required"
+        message: "Valid email and password are required",
       });
     }
 
     // 3. Find the user in MySQL
-    const user = await userModel.findUserByEmail(
-      email.trim().toLowerCase()
-    );
+    const user = await userModel.findUserByEmail(email.trim().toLowerCase());
 
     // 4. Check whether the password matches
     const passwordMatches = user
@@ -94,7 +85,7 @@ const login = async (req, res) => {
 
     if (!passwordMatches) {
       return res.status(401).json({
-        message: "Invalid email or password"
+        message: "Invalid email or password",
       });
     }
 
@@ -104,28 +95,28 @@ const login = async (req, res) => {
     }
 
     // 6. Generate a JWT
-    const token = jwt.sign(
-      { userId: user.id },
-      process.env.JWT_SECRET,
-      { expiresIn: "1h" }
-    );
-
-    // 7. Return the token
-    return res.status(200).json({
-      message: "Login successful",
-      token
+    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
+      expiresIn: "1h",
     });
 
+    // 7. Return the token and user information
+    return res.status(200).json({
+      message: "Login successful",
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+      },
+    });
   } catch (error) {
     console.error("Login error:", error);
 
     return res.status(500).json({
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 };
-
-
 
 const getProfile = async (req, res) => {
   try {
@@ -138,29 +129,25 @@ const getProfile = async (req, res) => {
     // Check whether the user exists
     if (!user) {
       return res.status(404).json({
-        message: "User not found"
+        message: "User not found",
       });
     }
 
     // Send the user's details
     res.status(200).json({
       message: "Profile retrieved successfully",
-      user
+      user,
     });
-
   } catch (error) {
     console.error("Profile error:", error);
 
     res.status(500).json({
-      message: "Server error"
+      message: "Server error",
     });
   }
 };
 
-
-
 module.exports = { register, login, getProfile };
-
 
 // const bcrypt = require("bcrypt");
 // const jwt = require("jsonwebtoken");
@@ -198,7 +185,6 @@ module.exports = { register, login, getProfile };
 //     res.status(500).json({ message: "Server error" });
 //   }
 // };
-
 
 // // LOGIN USER
 // const login = async (req, res) => {
@@ -242,4 +228,3 @@ module.exports = { register, login, getProfile };
 // };
 
 // module.exports = { register, login };
-

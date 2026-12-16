@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS products (
     name VARCHAR(100) NOT NULL,
     price DECIMAL(10,2) NOT NULL,
     stock INT NOT NULL DEFAULT 0,
+    description TEXT,
+    image VARCHAR(500),
     category_id INT DEFAULT NULL,
     PRIMARY KEY (id),
     KEY fk_product_category (category_id),

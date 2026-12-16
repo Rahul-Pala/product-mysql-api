@@ -28,7 +28,7 @@ const globalLimiter = rateLimit({
 
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 5,
+    limit: 20,
     keyGenerator: getClientKey,
     message: {
         error: "Too many login attempts. Please try again later."

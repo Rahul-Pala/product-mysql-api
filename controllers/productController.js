@@ -1,5 +1,28 @@
 const productModel = require("../models/productModel");
 
+// Product validation
+const isValidProduct = ({ name, price, stock, description, image }) => {
+  return (
+    typeof name === "string" &&
+    name.trim().length > 0 &&
+    name.trim().length <= 100 &&
+    typeof price === "number" &&
+    Number.isFinite(price) &&
+    price >= 0 &&
+    price <= 99999999.99 &&
+    Number.isInteger(stock) &&
+    stock >= 0 &&
+    stock <= 2147483647 &&
+    (description === undefined ||
+      description === null ||
+      (typeof description === "string" && description.length <= 2000)) &&
+    (image === undefined ||
+      image === null ||
+      (typeof image === "string" && image.length <= 500))
+  );
+};
+
+// GET - All products
 const getProducts = async (req, res) => {
   try {
     const page = Number(req.query.page ?? 1);
@@ -9,48 +32,39 @@ const getProducts = async (req, res) => {
     const sortBy = req.query.sortBy ?? "id";
     const order = req.query.order ?? "asc";
 
-    const categoryId = req.query.categoryId !== undefined
-  ? Number(req.query.categoryId)
-  : null;
+    const categoryId =
+      req.query.categoryId !== undefined ? Number(req.query.categoryId) : null;
 
     const allowedSortFields = ["id", "name", "price", "stock"];
     const allowedOrders = ["asc", "desc"];
 
-if (
-  !allowedSortFields.includes(sortBy) ||
-  !allowedOrders.includes(order)
-) {
-  return res.status(400).json({
-    message: "Invalid sorting options"
-  });
-}
+    if (!allowedSortFields.includes(sortBy) || !allowedOrders.includes(order)) {
+      return res.status(400).json({
+        message: "Invalid sorting options",
+      });
+    }
 
-    const minPrice = req.query.minPrice !== undefined
-  ? Number(req.query.minPrice)
-  : null;
+    const minPrice =
+      req.query.minPrice !== undefined ? Number(req.query.minPrice) : null;
 
-     const maxPrice = req.query.maxPrice !== undefined
-  ? Number(req.query.maxPrice)
-  : null;
+    const maxPrice =
+      req.query.maxPrice !== undefined ? Number(req.query.maxPrice) : null;
 
-  if (
-  (minPrice !== null &&
-    (!Number.isFinite(minPrice) || minPrice < 0)) ||
-  (maxPrice !== null &&
-    (!Number.isFinite(maxPrice) || maxPrice < 0)) ||
-  (minPrice !== null && maxPrice !== null &&
-    minPrice > maxPrice)
-) {
-  return res.status(400).json({
-    message: "Invalid price range"
-  });
-}
+    if (
+      (minPrice !== null && (!Number.isFinite(minPrice) || minPrice < 0)) ||
+      (maxPrice !== null && (!Number.isFinite(maxPrice) || maxPrice < 0)) ||
+      (minPrice !== null && maxPrice !== null && minPrice > maxPrice)
+    ) {
+      return res.status(400).json({
+        message: "Invalid price range",
+      });
+    }
 
-     if (typeof search !== "string" || search.length > 100) {
-  return res.status(400).json({
-    message: "Invalid search value"
-  });
-}
+    if (typeof search !== "string" || search.length > 100) {
+      return res.status(400).json({
+        message: "Invalid search value",
+      });
+    }
 
     if (
       !Number.isSafeInteger(page) ||
@@ -60,7 +74,7 @@ if (
       limit > 100
     ) {
       return res.status(400).json({
-        message: "Invalid page or limit"
+        message: "Invalid page or limit",
       });
     }
 
@@ -68,104 +82,135 @@ if (
 
     if (!Number.isSafeInteger(offset)) {
       return res.status(400).json({
-        message: "Invalid offset"
+        message: "Invalid offset",
       });
     }
 
     if (
-  categoryId !== null &&
-  (!Number.isSafeInteger(categoryId) || categoryId <= 0)
-) {
-  return res.status(400).json({
-    message: "Invalid category ID"
-  });
-}
+      categoryId !== null &&
+      (!Number.isSafeInteger(categoryId) || categoryId <= 0)
+    ) {
+      return res.status(400).json({
+        message: "Invalid category ID",
+      });
+    }
 
     const products = await productModel.getAllProducts(
-  limit,
-  offset,
-  search.trim(),
-  minPrice,
-  maxPrice,
-  sortBy,
-  order,
-  categoryId
-);
+      limit,
+      offset,
+      search.trim(),
+      minPrice,
+      maxPrice,
+      sortBy,
+      order,
+      categoryId,
+    );
 
     res.json(products);
-  
-
   } catch (error) {
     console.error("Error fetching products:", error.message);
 
     res.status(500).json({
-      error: "Unable to retrieve products"
+      error: "Unable to retrieve products",
     });
   }
 };
 
+// GET - Single product
 const getProductById = async (req, res) => {
+  try {
     const id = Number(req.params.id);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
-        return res.status(400).json({
-            message: "Invalid product ID"
-        });
+      return res.status(400).json({
+        message: "Invalid product ID",
+      });
     }
 
     const product = await productModel.getProductById(id);
 
     if (!product) {
-        return res.status(404).json({
-            message: "Product not found"
-        });
+      return res.status(404).json({
+        message: "Product not found",
+      });
     }
 
     res.status(200).json(product);
+  } catch (error) {
+    console.error("Error fetching product:", error.message);
+
+    res.status(500).json({
+      error: "Unable to retrieve product",
+    });
+  }
 };
 
+// POST - Add product
 const addProduct = async (req, res) => {
   try {
-const { name, price, stock } = req.body;
+    const {
+      name,
+      price,
+      stock,
+      description = null,
+      image = null,
+    } = req.body ?? {};
+
+    if (
+      !isValidProduct({
+        name,
+        price,
+        stock,
+        description,
+        image,
+      })
+    ) {
+      return res.status(400).json({
+        error: "Enter valid product details",
+      });
+    }
 
     const id = await productModel.createProduct(
       name.trim(),
       price,
-      stock
+      stock,
+      description,
+      image,
     );
 
     res.status(201).json({
       message: "Product added successfully",
-      id: id
+      id,
     });
   } catch (error) {
     console.error("Error adding product:", error.message);
 
     res.status(500).json({
-      error: "Unable to add product"
+      error: "Unable to add product",
     });
   }
 };
 
-
+// PUT - Edit product
 const editProduct = async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const { name, price, stock } = req.body;
+
+    const { name, price, stock, description, image } = req.body ?? {};
 
     if (
-      !Number.isInteger(id) ||
+      !Number.isSafeInteger(id) ||
       id <= 0 ||
-      typeof name !== "string" ||
-      !name.trim() ||
-      typeof price !== "number" ||
-      !Number.isFinite(price) ||
-      price < 0 ||
-      !Number.isInteger(stock) ||
-      stock < 0
+      !isValidProduct({
+        name,
+        price,
+        stock,
+        description,
+        image,
+      })
     ) {
       return res.status(400).json({
-        error: "Enter a valid product ID, name, price and stock"
+        error: "Enter valid product details",
       });
     }
 
@@ -173,35 +218,37 @@ const editProduct = async (req, res) => {
       id,
       name.trim(),
       price,
-      stock
+      stock,
+      description,
+      image,
     );
 
     if (affectedRows === 0) {
       return res.status(404).json({
-        error: "Product not found"
+        error: "Product not found",
       });
     }
 
     res.json({
-      message: "Product updated successfully"
+      message: "Product updated successfully",
     });
   } catch (error) {
     console.error("Error updating product:", error.message);
 
     res.status(500).json({
-      error: "Unable to update product"
+      error: "Unable to update product",
     });
   }
 };
 
-
+// DELETE - Remove product
 const removeProduct = async (req, res) => {
   try {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({
-        error: "Invalid product ID"
+        error: "Invalid product ID",
       });
     }
 
@@ -209,22 +256,26 @@ const removeProduct = async (req, res) => {
 
     if (affectedRows === 0) {
       return res.status(404).json({
-        error: "Product not found"
+        error: "Product not found",
       });
     }
 
     res.json({
-      message: "Product deleted successfully"
+      message: "Product deleted successfully",
     });
   } catch (error) {
     console.error("Error deleting product:", error.message);
 
     res.status(500).json({
-      error: "Unable to delete product"
+      error: "Unable to delete product",
     });
   }
 };
 
-
 module.exports = {
-  getProducts, addProduct, editProduct, removeProduct, getProductById};
+  getProducts,
+  addProduct,
+  editProduct,
+  removeProduct,
+  getProductById,
+};

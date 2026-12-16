@@ -1,6 +1,6 @@
 const db = require("../db");
 
-//GET - getAllproducts
+// GET - All products
 const getAllProducts = async (
   limit = 10,
   offset = 0,
@@ -9,26 +9,23 @@ const getAllProducts = async (
   maxPrice = null,
   sortBy = "id",
   order = "asc",
-  categoryId = null
+  categoryId = null,
 ) => {
-
   const allowedSortFields = ["id", "name", "price", "stock"];
   const allowedOrders = ["asc", "desc"];
 
-  if (
-    !allowedSortFields.includes(sortBy) ||
-    !allowedOrders.includes(order)
-  ) {
+  if (!allowedSortFields.includes(sortBy) || !allowedOrders.includes(order)) {
     throw new Error("Invalid sorting options");
   }
 
   let sql = `
-  SELECT p.*, c.name AS category_name
-  FROM products AS p
-  LEFT JOIN categories AS c
-  ON p.category_id = c.id
-  WHERE p.name LIKE ?
-`;
+    SELECT p.*, c.name AS category_name
+    FROM products AS p
+    LEFT JOIN categories AS c
+    ON p.category_id = c.id
+    WHERE p.name LIKE ?
+  `;
+
   const params = [`%${search}%`];
 
   if (minPrice !== null) {
@@ -37,19 +34,19 @@ const getAllProducts = async (
   }
 
   if (maxPrice !== null) {
-    sql += " AND price <= ?";
+    sql += " AND p.price <= ?";
     params.push(maxPrice);
   }
 
   if (categoryId !== null) {
-  sql += " AND p.category_id = ?";
-  params.push(categoryId);
-}
+    sql += " AND p.category_id = ?";
+    params.push(categoryId);
+  }
 
   sql += ` ORDER BY p.${sortBy} ${order}`;
 
   if (sortBy !== "id") {
-    sql += ", id ASC";
+    sql += ", p.id ASC";
   }
 
   sql += " LIMIT ? OFFSET ?";
@@ -60,43 +57,69 @@ const getAllProducts = async (
   return rows;
 };
 
-//getProductById
+// GET - Single product
 const getProductById = async (id) => {
-    const [rows] = await db.execute(
-        "SELECT * FROM products WHERE id = ?",
-        [id]
-    );
+  const [rows] = await db.execute("SELECT * FROM products WHERE id = ?", [id]);
 
-    return rows[0];
+  return rows[0];
 };
-//POST - createProduct
-const createProduct = async (name, price, stock) => {
+
+// POST - Create product
+const createProduct = async (
+  name,
+  price,
+  stock,
+  description = null,
+  image = null,
+) => {
   const [result] = await db.execute(
-    "INSERT INTO products (name, price, stock) VALUES (?, ?, ?)",
-    [name, price, stock]
+    `INSERT INTO products
+    (name, price, stock, description, image)
+    VALUES (?, ?, ?, ?, ?)`,
+    [name, price, stock, description, image],
   );
 
   return result.insertId;
 };
 
-//PUT - updateProduct
-const updateProduct = async (id, name, price, stock) => {
-  const [result] = await db.execute(
-    "UPDATE products SET name = ?, price = ?, stock = ? WHERE id = ?",
-    [name, price, stock, id]
-  );
+// PUT - Update product
+const updateProduct = async (id, name, price, stock, description, image) => {
+  let sql = `
+    UPDATE products
+    SET name = ?, price = ?, stock = ?
+  `;
+
+  const params = [name, price, stock];
+
+  if (description !== undefined) {
+    sql += ", description = ?";
+    params.push(description);
+  }
+
+  if (image !== undefined) {
+    sql += ", image = ?";
+    params.push(image);
+  }
+
+  sql += " WHERE id = ?";
+  params.push(id);
+
+  const [result] = await db.execute(sql, params);
 
   return result.affectedRows;
 };
 
-//DELETE - deleteProduct
+// DELETE - Delete product
 const deleteProduct = async (id) => {
-  const [result] = await db.execute(
-    "DELETE FROM products WHERE id = ?",
-    [id]
-  );
+  const [result] = await db.execute("DELETE FROM products WHERE id = ?", [id]);
 
   return result.affectedRows;
 };
 
-module.exports = { getAllProducts, createProduct, updateProduct,deleteProduct, getProductById};
+module.exports = {
+  getAllProducts,
+  getProductById,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+};

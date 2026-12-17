@@ -77,7 +77,7 @@ describe("POST /products", () => {
     });
 
     expect(productModel.createProduct)
-      .toHaveBeenCalledWith("Mouse", 49.99, 20);
+      .toHaveBeenCalledWith("Mouse", 49.99, 20, null, null);
 
   });
 });
@@ -102,7 +102,7 @@ describe("PUT /products/:id", () => {
     expect(response.status).toBe(200);
 
     expect(productModel.updateProduct)
-      .toHaveBeenCalledWith(5, "Mouse", 39.99, 15);
+      .toHaveBeenCalledWith(5, "Mouse", 39.99, 15, undefined, undefined);
 
   });
 });
@@ -168,7 +168,7 @@ describe("PUT /products/:id - Not Found", () => {
     expect(response.status).toBe(404);
 
     expect(productModel.updateProduct)
-      .toHaveBeenCalledWith(999, "Mouse", 39.99, 15);
+      .toHaveBeenCalledWith(999, "Mouse", 39.99, 15, undefined, undefined);
 
   });
 });

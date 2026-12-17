@@ -6,9 +6,36 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   backend-check:
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: testpassword
+          MYSQL_DATABASE: product_store_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test-db
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: testpassword
+      DB_NAME: product_store_test
+      DB_SSL: "false"
+      JWT_SECRET: ci-test-secret-not-for-production
 
     steps:
       - name: Checkout code
@@ -21,3 +48,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Create database tables
+        run: mysql -h 127.0.0.1 -u root -ptestpassword product_store_test < schema.sql
+
+      - name: Run automated tests
+        run: npm test

@@ -49,8 +49,20 @@ const getAllProducts = async (
     sql += ", p.id ASC";
   }
 
-  sql += " LIMIT ? OFFSET ?";
-  params.push(limit, offset);
+  const safeLimit = Number(limit);
+  const safeOffset = Number(offset);
+
+  if (
+    !Number.isSafeInteger(safeLimit) ||
+    safeLimit < 1 ||
+    safeLimit > 100 ||
+    !Number.isSafeInteger(safeOffset) ||
+    safeOffset < 0
+  ) {
+    throw new Error("Invalid pagination parameters");
+  }
+
+  sql += ` LIMIT ${safeLimit} OFFSET ${safeOffset}`;
 
   const [rows] = await db.execute(sql, params);
 

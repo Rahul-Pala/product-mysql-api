@@ -54,3 +54,6 @@ jobs:
 
       - name: Run automated tests
         run: npm test
+
+      - name: Test deployment protection
+        run: exit 1

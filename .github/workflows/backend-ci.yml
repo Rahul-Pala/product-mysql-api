@@ -55,4 +55,12 @@ jobs:
       - name: Run automated tests
         run: npm test
 
-     
+      - name: Verify GitHub Secret
+        env:
+          MY_SECRET: ${{ secrets.DEMO_SECRET }}
+        run: |
+          if [ -z "$MY_SECRET" ]; then
+            echo "Secret is missing"
+            exit 1
+          fi
+          echo "Secret is configured successfully"
